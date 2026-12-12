@@ -1,0 +1,9 @@
+.research/
+.dsh/
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+data/*.jsonl
+coverage/
+.DS_Store
