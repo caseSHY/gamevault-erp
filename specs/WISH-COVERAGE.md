@@ -22,4 +22,18 @@
 | W-15 合规/储值 | FR-09, FR-13, FR-20 | core, orders, api, ui.op | 会员充 10000 分：收入不变、余额 10000；用储值消费 3000：余额 7000、收入 +3000；未勾选成年确认开台返回 `E_VALIDATION` | G6 |
 | W-16 成本参数可配置 | FR-06, FR-17 | core, finance | 主机购入价从 400000 改为 600000（36 月）→ 月折旧 11111 → 16666 分，利润表随之变化 | G6 |
 | W-17 经营效率 | FR-15, FR-16, FR-19, FR-25 | orders, finance, api, ui.op | 现金单 30000 分、交班清点 29000 → 差异 -1000 分；审计日志可查到该班次的结算动作 | G6 |
-| W-18 可用性 | FR-22..24, NFR-1..8 | core, api, ui.core | 新目录 `npm start`（无 `npm install`）可启动；断网刷新页面可用；`node --test` 全绿 | G6 |
+| W-18 可用性 | FR-22..24, NFR-1..8 | core, api, ui.op, ui.admin | 新目录 `npm start`（无 `npm install`）可启动；断网刷新页面可用；`node --test` 275 项全绿 | G6 |
+
+## 证据索引（G6，2026-12-12）
+
+- core：`refs/dsh/evidence/gamevault.core/1/G6`
+- pricing：`refs/dsh/evidence/gamevault.pricing/2/G6`
+- orders：`refs/dsh/evidence/gamevault.orders/1/G6`
+- finance：`refs/dsh/evidence/gamevault.finance/1/G6`
+- api：`refs/dsh/evidence/gamevault.api/1/G6`
+- contracts：`refs/dsh/evidence/gamevault.contracts/1/G6`
+- ui.op：`refs/dsh/evidence/gamevault.ui.op/3/G6`
+- ui.admin：`refs/dsh/evidence/gamevault.ui.admin/1/G6`
+- 根节点 G6：`refs/dsh/evidence/gamevault/2/G6`；G4（CIR + Wish Coverage + coverage）：`refs/dsh/evidence/gamevault/2/G4`
+- ui.core：blocked（GAF 0.1.1-alpha.0 verifier checkout 死锁），见 `refs/dsh/ccr/gamevault.ui.core/1` 与 `docs/DELIVERY.md` §4。
+- 说明：`node_governance` 记录 17 行（W-06 与 W-14 合并为“库存与使用后同步”一行）；本表保留 18 行便于逐条验收。
