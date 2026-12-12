@@ -113,5 +113,5 @@ npm run backup       # 备份 data/gamevault.db（VACUUM INTO）
 - 本仓库是**实验产物**，包含 AI agent 生成的代码与文档；请勿直接用于真实收银/财务场景。
 - 开发机本地的 `refs/dsh/**`（GAF 契约与证据）**未随仓库公开**；公开的是集成后的代码快照，
   证据摘要见 `docs/DELIVERY.md`。
-- 仓库暂未声明开源许可证（All rights reserved）。如需复用，请先联系作者
-  [@caseSHY](https://github.com/caseSHY)。
+- 许可证：[**MIT**](LICENSE) © 2026 Si Hongyang (caseSHY)。可自由使用、修改、分发，
+  保留版权与许可声明即可。
