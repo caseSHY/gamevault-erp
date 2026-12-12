@@ -2,6 +2,10 @@
 
 > 状态：**frozen**。本文是系统级架构契约；每个节点的实现契约在 `refs/dsh/nodes/<id>/**`。
 > 需求基线：`docs/REQ-001.md`。研究依据：`docs/RESEARCH.md`。
+>
+> **勘误（2026-12-12，generation 1，不改变语义）**：① 计费示例按 CCR `gamevault.pricing/1` 修正
+> （90 分钟 → 90 分钟；91 分钟 → 120 分钟；手柄费按计费分钟折算）；② 订单表名统一为
+> `orders` / `order_lines`（与 core 节点的 DDL 契约一致），`stock_movement` 增加 `field` 列。
 
 ## 1. 技术决策
 
@@ -109,8 +113,8 @@ ok(res, data, status=200) / fail(res, err)
 - `create*/update*` 不校验业务规则（由 service/api 层做）；数据库约束负责最后一道防线。
 - 命名：`listRooms(db, {status} = {})`、`getRoom(db, id)`、`createRoom(db, input)`、
   `updateRoom(db, id, patch)`、`deleteRoom(db, id)`、`countRoomRefs(db, id)`。
-- 特殊：`db/repos/gameStock.js` 的 `adjustGameStock(db, {game_id, edition, delta, reason, ref_type, ref_id, note, actor})`
-  必须原子更新 `in_use_qty/total_qty`、写 `stock_movement`（含 `qty_after`），并禁止负库存；
+- 特殊：`db/repos/gameStock.js` 的 `adjustGameStock(db, {game_id, edition, field:'total'|'in_use', delta, reason, ref_type, ref_id, note, actor})`
+  必须原子更新对应字段、写 `stock_movement`（含 `field` 与 `qty_after`），并禁止负库存；数字库存对账为 `reconcileDigitalTotals(db,{actor,dry_run})`；
   `db/repos/account.js` 的 `bindAccount(db, {console_id, account_id, actor})` 负责唯一性约束与解绑旧账号；
   `db/repos/member.js` 的 `addMemberTxn(db, {member_id, kind, amount_cents, order_id, note, actor})`
   必须原子改余额、写流水、返回 `{ balance_after_cents }`，余额不得为负。
@@ -209,21 +213,21 @@ fmtMoney(cents)  fmtTime(ms)  fmtDuration(minutes)  badge(text, tone)  addStyle(
 | `product` | name, category(DRINK/SNACK/OTHER), price_cents, cost_cents, stock_qty, unit, status | stock_qty ≥ 0 |
 | `game` | title, platform, publisher, status | (title, platform) 唯一 |
 | `game_stock` | game_id, edition(PHYSICAL/DIGITAL), total_qty, in_use_qty, cost_cents, amortize_months, list_price_cents, acquired_at | UNIQUE(game_id, edition)；0≤in_use≤total |
-| `stock_movement` | game_id, edition, delta, qty_after, reason, ref_type, ref_id, note, actor, created_at | 只增不改 |
+| `stock_movement` | game_id, edition, field(total/in_use), delta, qty_after, reason, ref_type, ref_id, note, actor, created_at | 只增不改 |
 | `console` | code 唯一, model, room_id, status(AVAILABLE/IN_USE/MAINTENANCE/RETIRED), purchase_price_cents, purchase_date, depreciation_months, residual_cents | code 唯一 |
 | `game_account` | platform, account_email, display_name, region, status | 不存密码 |
 | `account_game` | account_id, game_id, license_type(PURCHASE/PS_PLUS/TRIAL), status, acquired_at | UNIQUE(account_id,game_id) |
 | `console_account` | console_id, account_id, since, active | 部分唯一：一台主机仅一个 active；一个账号仅一台 active |
 | `member` | name, phone 唯一, level, discount_permille, balance_cents, total_recharge_cents, total_spent_cents, status | balance ≥ 0 |
 | `member_txn` | member_id, kind(RECHARGE/CONSUME/REFUND/ADJUST), amount_cents, balance_after_cents, order_id, note, actor | 只增不改 |
-| `order` | order_no 唯一, room_id, member_id, customer_name, customer_phone, adult_confirmed, status(OPEN/SETTLED/CANCELLED), opened_at, closed_at, business_date, subtotal_cents, discount_cents, total_cents, paid_cents, payment_method, operator, note | status 只能前进 |
-| `order_line` | order_id, seq, kind(SERVICE/ROOM/PRODUCT), service_id, room_id, console_id, game_id, edition, product_id, start_at, end_at, duration_minutes, billed_minutes, hourly_price_cents, controller_count, controller_hourly_cents, quantity, unit_price_cents, unit_cost_cents, amount_cents, status(OPEN/CLOSED) | 金额/单价快照 |
+| `orders` | order_no 唯一, room_id, member_id, customer_name, customer_phone, adult_confirmed, status(OPEN/SETTLED/CANCELLED), opened_at, closed_at, business_date, subtotal_cents, discount_cents, total_cents, paid_cents, payment_method, operator, note | status 只能前进 |
+| `order_lines` | order_id, seq, kind(SERVICE/ROOM/PRODUCT), service_id, room_id, console_id, game_id, edition, product_id, start_at, end_at, duration_minutes, billed_minutes, hourly_price_cents, controller_count, controller_hourly_cents, quantity, unit_price_cents, unit_cost_cents, amount_cents, status(OPEN/CLOSED/CANCELLED) | 金额/单价快照 |
 | `expense` | expense_date, category(RENT/SALARY/UTILITY/MARKETING/MAINTENANCE/OTHER), amount_cents, note | |
 | `shift` | operator, opened_at, closed_at, opening_cash_cents, expected_cash_cents, counted_cash_cents, difference_cents, status(OPEN/CLOSED) | 同时至多一个 OPEN |
 | `audit_log` | at, actor, action, entity, entity_id, detail_json, note | 只增不改 |
 | `schema_meta` | key, value | version |
 
-索引：`order(business_date,status)`、`order_line(order_id)`、`order_line(status)`、`stock_movement(game_id,edition)`、
+索引：`orders(business_date,status)`、`order_lines(order_id)`、`order_lines(status)`、`stock_movement(game_id,edition)`、
 `audit_log(at)`、`member_txn(member_id)`、`console_account(console_id,active)`。
 
 ## 6. HTTP API 契约
