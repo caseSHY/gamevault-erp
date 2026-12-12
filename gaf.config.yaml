@@ -1,0 +1,13 @@
+schema: gaf.config/0.1
+configRevision: 1
+project:
+  name: erpnew
+  root: .
+  defaultBranch: main
+budgets:
+  maxDepth: 3
+  maxAgents: 4
+  maxTurns: 30
+refs:
+  namespace: refs/dsh
+  worktreeRoot: .dsh/worktrees
