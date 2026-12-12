@@ -1,5 +1,9 @@
 # DELIVERY — GameVault 电玩店 ERP（generation 1 / 根节点 generation 2）
 
+> 公开仓库说明：本文件是 GAF 开发机上的交付报告。公开仓库只包含**物化后的集成快照**，
+> 不包含 `refs/dsh/**`（GAF 契约与证据的权威状态源）。下文引用的 evidence ref 位于开发机本地；
+> 公开读者请以 `docs/DELIVERY.md` 的摘要与 `node --test` / UI smoke 复跑结果为准。
+
 | 项 | 值 |
 |---|---|
 | 交付时间 | 2026-12-12 |
